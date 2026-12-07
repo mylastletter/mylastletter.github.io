@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Password and Access Vault - My Last Letter</title>
+<meta name="robots" content="noindex">
+<style>
+body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#f2f2f7;color:#1c1c1e;margin:0;padding:24px;font-size:19px;line-height:1.45}
+.card{background:#fff;border-radius:16px;padding:24px;max-width:640px;margin:0 auto 18px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:21px;margin:0 0 12px}
+.muted{color:#6e6e73;font-size:17px}
+input{width:100%;box-sizing:border-box;font-size:21px;padding:14px;border:2px solid #c7c7cc;border-radius:12px;margin:12px 0}
+button{width:100%;font-size:21px;font-weight:600;padding:15px;border:0;border-radius:12px;background:#0a84ff;color:#fff;cursor:pointer}
+button:disabled{background:#8e8e93}
+.err{color:#c0392b;font-weight:600;margin-top:12px}
+.item{border-top:1px solid #e5e5ea;padding:14px 0}.item:first-child{border-top:0}
+.label{font-weight:700}.val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;background:#f2f2f7;border-radius:8px;padding:8px 10px;margin-top:6px;word-break:break-all;white-space:pre-wrap}
+.note{white-space:pre-wrap;margin-top:6px}
+</style></head><body>
+<div class="card">
+<h1>&#128274; <span id="who"></span>Password and Access Vault</h1>
+<p class="muted">Locked with a secret phrase. Type it below to open the vault. It opens on this phone or computer only. Nothing is sent over the internet.</p>
+<div id="lock">
+<div id="hint" class="muted"></div>
+<input id="phrase" type="password" autocomplete="off" placeholder="Secret phrase">
+<button id="open">Open the vault</button>
+<div id="err" class="err"></div>
+</div>
+</div>
+<div id="out"></div>
+<p class="muted" style="text-align:center">Made with <a href="https://apps.apple.com/app/id6829055127?pt=129713987&amp;ct=VaultPage&amp;mt=8">My Last Letter</a></p>
+<script>
+(function(){
+function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return b64(s);}
+var v=null;try{var r=JSON.parse(new TextDecoder().decode(b64u(location.hash.slice(1))));v={owner:r.o,hint:r.h,salt:r.s,payload:r.p};}catch(e){}
+if(!v||!v.payload){document.getElementById('lock').innerHTML='<p class="err">This link is incomplete. Go back to the email or text message and tap the whole link again. If it still doesn\'t open, ask the sender to send it again.</p>';return;}
+if(v.owner)document.getElementById('who').textContent=v.owner+"'s ";
+var hint=document.getElementById('hint'),err=document.getElementById('err'),btn=document.getElementById('open'),box=document.getElementById('phrase');
+if(v.hint){hint.textContent='Hint: '+v.hint;}
+function b64(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
+function norm(p){return p.toLowerCase().split(/\s+/).filter(function(x){return x.length>0;}).join(' ');}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function show(c){
+ var out=document.getElementById('out');out.innerHTML='';
+ var card=el('div','card');card.appendChild(el('h2',null,'Passwords and accounts'));
+ (c.items||[]).forEach(function(it){
+  var blank=[it.label,it.value,it.username,it.password].every(function(x){return !x||!String(x).trim();});
+  if(blank)return;
+  var d=el('div','item');d.appendChild(el('div','label',it.label||''));
+  if(it.kind==='account'){
+   if(it.username)d.appendChild(el('div','val','Username: '+it.username));
+   if(it.password)d.appendChild(el('div','val','Password: '+it.password));
+   if(it.value&&it.value.trim())d.appendChild(el('div','note',it.value));
+  }else if(it.kind==='passcode'){d.appendChild(el('div','val',it.value||''));}
+  else{d.appendChild(el('div','note',it.value||''));}
+  card.appendChild(d);
+ });
+ out.appendChild(card);
+ if(c.notes&&c.notes.trim()){var n=el('div','card');n.appendChild(el('h2',null,'Notes'));n.appendChild(el('div','note',c.notes));out.appendChild(n);}
+ document.getElementById('lock').innerHTML='<p><b>Unlocked.</b> Keep this information private.</p>';
+}
+function open(){
+ err.textContent='';
+ var p=norm(box.value);
+ if(!p){err.textContent='Type the secret phrase first.';return;}
+ if(!(window.crypto&&crypto.subtle)){err.textContent='This browser can\'t open the vault. Please open this link in Chrome, Edge, Safari or Firefox.';return;}
+ btn.disabled=true;btn.textContent='Opening...';
+ var data=b64(v.payload);
+ crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey'])
+ .then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(v.salt),iterations:200000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);})
+ .then(function(key){return crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12));})
+ .then(function(plain){show(JSON.parse(new TextDecoder().decode(plain)));})
+ .catch(function(){err.textContent='That phrase didn\'t work. Check the spelling and try again. Capital letters and extra spaces don\'t matter.';btn.disabled=false;btn.textContent='Open the vault';});
+}
+btn.onclick=open;box.addEventListener('keydown',function(e){if(e.key==='Enter')open();});
+})();
+</script></body></html>
