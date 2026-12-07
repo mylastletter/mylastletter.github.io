@@ -21,7 +21,7 @@ button:disabled{background:#8e8e93}
 <p class="muted">Locked with a secret phrase. Type it below to open the vault. It opens on this phone or computer only. Nothing is sent over the internet.</p>
 <div id="lock">
 <div id="hint" class="muted"></div>
-<input id="phrase" type="password" autocomplete="off" placeholder="Secret phrase">
+<div style="position:relative"><input id="phrase" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Secret phrase" style="padding-right:96px"><span id="eye" role="button" tabindex="0" style="position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#0a84ff;font-weight:600;font-size:18px;cursor:pointer;user-select:none">&#128065; Show</span></div>
 <button id="open">Open the vault</button>
 <div id="err" class="err"></div>
 </div>
@@ -71,6 +71,7 @@ function open(){
  .then(function(plain){show(JSON.parse(new TextDecoder().decode(plain)));})
  .catch(function(){err.textContent='That phrase didn\'t work. Check the spelling and try again. Capital letters and extra spaces don\'t matter.';btn.disabled=false;btn.textContent='Open the vault';});
 }
+var eye=document.getElementById('eye');function toggle(){var on=box.type==='password';box.type=on?'text':'password';eye.innerHTML=on?'&#128065; Hide':'&#128065; Show';box.focus();}eye.onclick=toggle;eye.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}};
 btn.onclick=open;box.addEventListener('keydown',function(e){if(e.key==='Enter')open();});
 })();
 </script></body></html>
